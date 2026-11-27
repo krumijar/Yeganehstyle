@@ -97,6 +97,11 @@ header.solid .bar{padding-block:10px}
 .track span{display:flex;align-items:center;gap:28px;padding-right:28px;font:600 clamp(20px,2.6vw,30px) Cinzel,serif;white-space:nowrap;color:var(--ink)}
 .track span:nth-child(even){color:var(--gold)}
 .track img{width:34px;height:34px}
+/* marquee motion: runs for everyone, right to left, pauses on hover/focus */
+.track{animation:marq 40s linear infinite;will-change:transform}
+.marq:hover .track{animation-play-state:paused}
+@keyframes marq{to{transform:translateX(-25%)}}
+@media(prefers-reduced-motion:reduce){.track{animation-duration:70s}}
 /* services */
 .svc{background:var(--sur);border-bottom:1px solid var(--line)}
 .shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px 40px;margin-bottom:28px}
@@ -175,15 +180,15 @@ footer img{width:160px}
 @keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.16) translate(-2%,-2%)}}
 .fx header{animation:drop .9s var(--ease) both}
 @keyframes drop{from{transform:translateY(-100%);opacity:0}}
-.track{animation:marq 32s linear infinite}
-.marq:hover .track{animation-play-state:paused}
-@keyframes marq{to{transform:translateX(-50%)}}
 .fx .rv{opacity:0;transform:translateY(46px);transition:opacity 1.3s cubic-bezier(.16,1,.3,1),transform 1.3s cubic-bezier(.16,1,.3,1),filter 1.3s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--d,0)*110ms);will-change:opacity,transform}
 .fx .rv.l{transform:translateX(-56px)}.fx .rv.r{transform:translateX(56px)}.fx .rv.z{transform:scale(.9)}
 .fx .ph.rv{transform:translateY(60px) scale(.94)}
 @media(hover:hover){.fx .rv:not(.ph):not(.in){filter:blur(6px)}}
 .fx .rv.in{filter:none}
 .fx .rv.in{opacity:1;transform:none}
+.fx .it.rv{transition:opacity 1.7s cubic-bezier(.16,1,.3,1),transform 1.7s cubic-bezier(.16,1,.3,1),filter 2s cubic-bezier(.16,1,.3,1),border-color .3s,box-shadow .3s;transition-delay:calc(var(--d,0)*140ms)}
+.fx .it.rv:not(.in){opacity:0;transform:translateY(54px) scale(.97);filter:blur(14px) brightness(1.6)}
+.fx .it.rv.done{transition:transform .5s var(--ease),border-color .3s,box-shadow .3s;transition-delay:0s}
 @media(max-width:860px){.fx .rv.l:not(.in),.fx .rv.r:not(.in){transform:translateY(40px)}}
 .fx h2.rv::after{transform:scaleX(0)}.fx h2.rv.in::after{transform:scaleX(1)}
 .fx .ph.rv.in{transition:opacity 1.3s cubic-bezier(.16,1,.3,1),transform .5s var(--ease)}
@@ -208,6 +213,7 @@ tr.today td{animation:glow 2.4s ease-in-out infinite alternate}
 .lpct{font:600 13px Manrope,sans-serif;color:#b4ab9c;letter-spacing:.1em;font-variant-numeric:tabular-nums;margin-top:-10px}
 body.loading{overflow:hidden}
 @media(prefers-reduced-motion:reduce){#loader{transition:opacity .4s,visibility 0s .4s}#loader.out{clip-path:none;opacity:0}}
+@media(prefers-reduced-motion:reduce){.fog .rv:not(.in){opacity:0;filter:blur(12px)}.fog .rv{transition:opacity 1.6s ease,filter 1.8s ease!important;transition-duration:1.6s!important;transition-delay:calc(var(--d,0)*120ms)}.fog .rv.in{opacity:1;filter:none}.fog .rv.done{transition:none!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important}}
 </style>
 </head>
@@ -328,7 +334,9 @@ body.loading{overflow:hidden}
 <script>
 {
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window;
+const io='IntersectionObserver' in window;
 if(motion)document.documentElement.classList.add('fx');
+else if(io)document.documentElement.classList.add('fog');
 const $=id=>document.getElementById(id);
 const services=[
  ['scissors','Herreklipp','Saks og maskin, vask og styling','449'],
@@ -351,7 +359,7 @@ $('prices').innerHTML=services.map((s,i)=>`<div class="it rv" style="--d:${i%2+M
 $('f-svc').innerHTML=services.map(s=>`<option value="${s[1]}">${s[1]} · kr ${s[3]}</option>`).join('');
 const words=[['scissors','Herreklipp'],['clipper','Fades'],['beard','Skjegg'],['razor','Barbering med kniv'],['comb','Styling'],['brush','Varmt håndkle']];
 const strip=words.map(w=>`<span><img src="img/i-${w[0]}.png" alt="">${w[1]}</span>`).join('');
-$('track').innerHTML=strip+strip;
+$('track').innerHTML=strip.repeat(4);
 
 const di=(new Date().getDay()+6)%7;
 $('hours').innerHTML=hours.map((h,i)=>`<tr class="${i===di?'today':''}"><td>${h[0]}${i===di?' (i dag)':''}</td><td>${h[1]?h[1].replace('–',' – '):'Stengt'}</td></tr>`).join('');
@@ -379,9 +387,9 @@ for(const id of ['hjem','priser','om','bestill','besok'])secObs.observe($(id));
 
 /* reveal on scroll */
 const groups=['.marq','#besok h2','.svc .note','#om .facts div','#bestill .form label','#bestill .form .full','#hours tr','#besok .cl div','footer .wrap>*'];
-if(motion)for(const g of groups)document.querySelectorAll(g).forEach((el,i)=>{if(!el.classList.contains('rv')){el.classList.add('rv');el.style.setProperty('--d',i);}});
+if(io)for(const g of groups)document.querySelectorAll(g).forEach((el,i)=>{if(!el.classList.contains('rv')){el.classList.add('rv');el.style.setProperty('--d',i);}});
 document.querySelectorAll('#besok .rv.l').forEach(el=>el.classList.remove('rv','l'));
-if(motion){const revObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');revObs.unobserve(e.target);}},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+if(io){const revObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');revObs.unobserve(e.target);if(e.target.classList.contains('it'))setTimeout(()=>e.target.classList.add('done'),2400+parseFloat(e.target.style.getPropertyValue('--d')||0)*140);}},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
  for(const el of document.querySelectorAll('.rv'))revObs.observe(el);}
 
 /* spotlight on price cards, tilt on photos */
